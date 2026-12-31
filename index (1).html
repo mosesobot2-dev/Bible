@@ -1,0 +1,76 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My Bible Journey 2027</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#10233f">
+<style>
+:root{--bg:#eef2f8;--card:#fff;--ink:#10233f;--mut:#5b6b85;--gold:#b7791f;--ok:#1f8a5f;--bad:#b4434f;--line:#d8dfeb}
+[data-theme=dark]{--bg:#0b1830;--card:#142747;--ink:#eef3ff;--mut:#9fb0cf;--gold:#f2b84b;--ok:#4cc38a;--bad:#f07c88;--line:#29406a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;transition:background .4s}
+main{max-width:620px;margin:auto;padding:16px 16px 90px;animation:in .35s}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+h1,h2,h3,.v{font-family:Georgia,serif}h1{font-size:24px;margin:4px 0}
+.c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0}
+.sky{background:linear-gradient(#10233f,#5a4a78 65%,#e09a52);color:#fff;border-radius:24px;padding:18px;text-align:center}
+circle{transition:stroke-dashoffset 1s}
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+button.p{background:var(--gold);color:var(--bg);border:0;font-weight:700;width:100%}
+input,textarea{width:100%;margin:4px 0}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.g{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}.g button{padding:9px 0}
+.done{background:var(--ok)!important;color:var(--bg)!important}.miss{border-color:var(--bad)!important;color:var(--bad)}.sel{outline:3px solid var(--gold)}
+.v p{line-height:1.75;margin:8px 0;border-radius:6px}.v sup{color:var(--gold)}.hl{background:#f2b84b44}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line)}
+nav button{flex:1;border:0;border-radius:0;font-size:13px;color:var(--mut)}nav button.on{color:var(--gold);font-weight:700;box-shadow:inset 0 3px var(--gold)}
+.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+small{color:var(--mut)}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main id="m">Opening your Bible…</main><nav id="nav"></nav>
+<script>
+const URL_B='https://raw.githubusercontent.com/thiagobodruk/bible/master/json/en_kjv.json';
+const N='Genesis,Exodus,Leviticus,Numbers,Deuteronomy,Joshua,Judges,Ruth,1 Samuel,2 Samuel,1 Kings,2 Kings,1 Chronicles,2 Chronicles,Ezra,Nehemiah,Esther,Job,Psalms,Proverbs,Ecclesiastes,Song of Solomon,Isaiah,Jeremiah,Lamentations,Ezekiel,Daniel,Hosea,Joel,Amos,Obadiah,Jonah,Micah,Nahum,Habakkuk,Zephaniah,Haggai,Zechariah,Malachi,Matthew,Mark,Luke,John,Acts,Romans,1 Corinthians,2 Corinthians,Galatians,Ephesians,Philippians,Colossians,1 Thessalonians,2 Thessalonians,1 Timothy,2 Timothy,Titus,Philemon,Hebrews,James,1 Peter,2 Peter,1 John,2 John,3 John,Jude,Revelation'.split(',');
+let S={done:{},notes:[],marks:{},size:18,theme:'dark'};
+try{Object.assign(S,JSON.parse(localStorage.journey||'{}'))}catch(e){}
+const save=()=>{try{localStorage.journey=JSON.stringify(S)}catch(e){alert('Could not save. Phone storage may be full.')}};
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const date=i=>new Date(2027,0,i+1),fmt=i=>date(i).toLocaleDateString('en',{weekday:'short',day:'numeric',month:'short'});
+const now=new Date(),diff=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(2027,0,1))/864e5),today=Math.max(0,Math.min(364,diff));
+let B,P,tab='Home',sel=today,mon=date(today).getMonth(),bk=0,ch=0,q='',nq='',edit=null;
+function build(){const ot=[],nt=[];B.forEach((b,i)=>b.chapters.forEach((_,c)=>(i<39?ot:nt).push([i,c])));
+P=Array.from({length:365},(_,d)=>[...ot.slice(Math.floor(d*ot.length/365),Math.floor((d+1)*ot.length/365)),nt[d%nt.length]])}
+const ref=([b,c])=>N[b]+' '+(c+1)+':1–'+B[b].chapters[c].length;
+const mins=d=>Math.ceil(P[d].reduce((s,[b,c])=>s+B[b].chapters[c].join(' ').split(' ').length,0)/200);
+function stats(){const k=Object.keys(S.done).map(Number).sort((a,b)=>a-b),read=new Set();let long=0,run=0,prev=-9,cur=0;
+k.forEach(d=>{run=d==prev+1?run+1:1;prev=d;long=Math.max(long,run);P[d].forEach(x=>read.add(x+''))});
+for(let d=S.done[today]?today:today-1;S.done[d];d--)cur++;
+return{n:k.length,pct:(k.length/365*100).toFixed(1),long,cur,ch:read.size,books:B.filter((b,i)=>b.chapters.every((_,c)=>read.has(i+','+c))).length}}
+function day(d){return `<div class="c"><h2>${fmt(d)}, day ${d+1}</h2>${P[d].map(x=>`<p><button onclick="go(${x[0]},${x[1]})">${ref(x)}</button></p>`).join('')}<p><small>About ${mins(d)} minutes. ${S.done[d]?'Completed':diff>d?'Missed':'Not yet read'}</small></p><button class="p" onclick="toggle(${d})">${S.done[d]?'Undo completion':'I have completed this reading'}</button></div>`}
+const views={
+Home(){const s=stats(),L=2*Math.PI*60;let r=0;while(r<364&&(S.done[r]||r>=today))r++;
+return `<div class="sky"><h1>My Bible Journey 2027</h1><div>${diff<0?'Your journey begins 1 January':'Welcome back. Day '+(today+1)+' of 365'}<br>${now.toDateString()}</div><svg width="150" height="150" role="img" aria-label="${s.pct}% complete"><g fill="none" stroke-width="12" transform="rotate(-90 75 75)"><circle cx="75" cy="75" r="60" stroke="#ffffff33"/><circle cx="75" cy="75" r="60" stroke="#f2b84b" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-s.n/365)}"/></g><text x="75" y="82" text-anchor="middle" fill="#fff" font-size="24">${s.pct}%</text></svg><div>${s.cur} day streak, ${s.n} done, ${365-s.n} to go</div></div>${day(today)}${r<today&&!S.done[r]?`<button onclick="sel=${r};mon=date(${r}).getMonth();show('Plan')">Resume missed reading: ${fmt(r)}</button>`:''}<div class="row">${['Plan','Bible','Notes','Profile'].map(t=>`<button onclick="show('${t}')">${t=='Profile'?'Statistics':t}</button>`).join('')}</div>`},
+Plan(){const f=Math.round((date(0),(new Date(2027,mon,1)-date(0))/864e5)),n=new Date(2027,mon+1,0).getDate();
+return `<div class="row"><button onclick="mon=(mon+11)%12;show()">Previous</button><h2>${new Date(2027,mon).toLocaleString('en',{month:'long'})}</h2><button onclick="mon=(mon+1)%12;show()">Next</button></div><div class="g">${'SMTWTFS'.split('').map(x=>`<small>${x}</small>`).join('')}${'<i></i>'.repeat(new Date(2027,mon,1).getDay())}${Array.from({length:n},(_,i)=>{const d=f+i;return `<button class="${S.done[d]?'done':diff>d?'miss':''} ${d==sel?'sel':''}" onclick="sel=${d};show()">${i+1}</button>`}).join('')}</div><p><small>Green is completed, red outline is missed, plain is upcoming.</small></p>${day(sel)}`},
+Bible(){return `<input id="q" placeholder="Search the whole Bible" value="${esc(q)}" onchange="q=this.value;show()"><div class="row"><select onchange="go(+this.value,0)">${N.map((x,i)=>`${i==0?'<optgroup label="Old Testament">':i==39?'</optgroup><optgroup label="New Testament">':''}<option value="${i}" ${i==bk?'selected':''}>${x}</option>`).join('')}</select><select onchange="go(bk,+this.value)">${B[bk].chapters.map((_,i)=>`<option value="${i}" ${i==ch?'selected':''}>Chapter ${i+1}</option>`).join('')}</select></div><div class="row"><button onclick="S.size-=2;save();show()">Smaller text</button><button onclick="S.size+=2;save();show()">Larger text</button><button onclick="theme()">Light or dark</button></div>${q?results():chapter()}`},
+Notes(){const e=S.notes.find(x=>x.id==edit)||{ref:N[bk]+' '+(ch+1),text:''};
+return `<h1>Notes and revelations</h1><div class="c"><input id="nr" aria-label="Bible reference" value="${esc(e.ref)}"><textarea id="nt" rows="6" placeholder="What is God showing you?">${esc(e.text)}</textarea><button class="p" onclick="addNote()">Save note</button></div><input placeholder="Search notes or a book" value="${esc(nq)}" onchange="nq=this.value;show()">${S.notes.filter(x=>(x.ref+x.text).toLowerCase().includes(nq.toLowerCase())).sort((a,b)=>(b.star|0)-(a.star|0)||a.ref.localeCompare(b.ref)).map(x=>`<div class="c"><h3>${x.star?'★ ':''}${esc(x.ref)}</h3><p style="white-space:pre-wrap">${esc(x.text)}</p><div class="row"><button onclick="edit=${x.id};show();scrollTo(0,0)">Edit</button><button onclick="star(${x.id})">Bookmark</button><button onclick="delNote(${x.id})">Delete</button></div></div>`).join('')}`},
+Profile(){const s=stats(),A=[['First step',s.n>=1],['7 day streak',s.long>=7],['30 day streak',s.long>=30],['First book',s.books>=1],['100 days',s.n>=100],['Halfway',s.n>=183],['Whole Bible',s.books==66]];
+return `<h1>Your progress</h1><div class="c">Chapters read: ${s.ch} of 1189<br>Books completed: ${s.books} of 66<br>Days completed: ${s.n}<br>Current streak: ${s.cur}<br>Longest streak: ${s.long}<br>Year: ${s.pct}%</div><div class="c"><h3>By month</h3>${Array.from({length:12},(_,m)=>{const t=new Date(2027,m+1,0).getDate(),c=Object.keys(S.done).filter(d=>date(+d).getMonth()==m).length;return `<small>${new Date(2027,m).toLocaleString('en',{month:'short'})} ${c}/${t}</small><div class="bar"><i style="width:${c/t*100}%"></i></div>`}).join('')}</div><div class="c"><h3>This week</h3>${[0,1,2,3,4,5,6].map(i=>today-date(today).getDay()+i).filter(d=>d>=0&&d<365).map(d=>fmt(d)+(S.done[d]?' ✔':'')).join('<br>')}</div><div class="c"><h3>Reading history</h3>${Object.keys(S.done).map(Number).sort((a,b)=>b-a).map(fmt).join('<br>')||'Your completed days will show here.'}</div><div class="c"><h3>Achievements</h3>${A.map(a=>(a[1]?'🏆 ':'🔒 ')+a[0]).join('<br>')}</div><div class="c"><h3>Saved verses</h3>${Object.keys(S.marks).filter(k=>S.marks[k].b).map(k=>{const[b,c,v]=k.split('.').map(Number);return `<p><button onclick="go(${b},${c},${v})">${N[b]} ${c+1}:${v+1}</button></p>`}).join('')||'Tap a verse to bookmark it.'}</div><div class="c"><h3>Daily reminder</h3><input id="rt" type="time" value="06:00"><button onclick="remind()">Add to my phone calendar</button></div><div class="c"><h3>Backup</h3><button onclick="dl('journey-backup.json',JSON.stringify(S))">Save a backup file</button><p><small>Restore from a backup:</small></p><input type="file" accept=".json" onchange="restore(this.files[0])"></div>`}};
+function verse(b,c,v){const k=b+'.'+c+'.'+v,m=S.marks[k]||{};return `<p id="v${v}" class="${m.h?'hl':''}" onclick="pick(${b},${c},${v})"><sup>${v+1}</sup> ${esc(B[b].chapters[c][v])}${m.b?' 🔖':''}</p><div id="a${b}-${c}-${v}"></div>`}
+function chapter(){return `<div class="c v" style="font-size:${S.size}px"><h2>${N[bk]} ${ch+1}</h2>${B[bk].chapters[ch].map((_,v)=>verse(bk,ch,v)).join('')}</div><div class="row"><button onclick="step(-1)">Previous chapter</button><button onclick="step(1)">Next chapter</button></div>`}
+function results(){const out=[],w=q.toLowerCase();B.some((b,i)=>b.chapters.some((c,j)=>c.some((t,v)=>{if(t.toLowerCase().includes(w))out.push([i,j,v,t]);return out.length>=100})));
+return `<p>${out.length==100?'First 100':out.length} results</p><button onclick="q='';show()">Clear search</button>${out.map(([b,c,v,t])=>`<div class="c" onclick="go(${b},${c},${v})"><b>${N[b]} ${c+1}:${v+1}</b><br>${esc(t)}</div>`).join('')}`}
+function pick(b,c,v){const el=$(`a${b}-${c}-${v}`);el.innerHTML=el.innerHTML?'':`<div class="row">${['Bookmark','Highlight','Copy','Share'].map(a=>`<button onclick="act('${a}',${b},${c},${v})">${a}</button>`).join('')}</div>`}
+function act(a,b,c,v){const k=b+'.'+c+'.'+v,m=S.marks[k]||(S.marks[k]={}),t=B[b].chapters[c][v]+' ('+N[b]+' '+(c+1)+':'+(v+1)+', KJV)';
+if(a=='Copy'||(a=='Share'&&!navigator.share))return navigator.clipboard.writeText(t).then(()=>alert('Verse copied'));
+if(a=='Share')return navigator.share({text:t}).catch(()=>{});
+const f=a[0]=='B'?'b':'h';m[f]=!m[f];save();const y=scrollY;show();scrollTo(0,y)}
+function go(b,c,v){bk=b;ch=c;q='';show('Bible');v?$('v'+v).scrollIntoView():scrollTo(0,0)}
+function step(n){let c=ch+n,b=bk;if(c<0){if(!b)return;c=B[--b].chapters.length-1}else if(c>=B[b].chapters.length){if(b==65)return;b++;c=0}go(b,c)}
+function toggle(d){S.done[d]?delete S.done[d]:S.done[d]=1;save();show()}
+function addNote(){const text=$('nt').value.trim();if(!text)return;const o=S.notes.find(x=>x.id==edit),n={id:edit||Date.now(),ref:$('nr').value,text,star:o&&o.star};S.notes=[n,...S.notes.filter(x=>x!==o)];edit=null;save();show()}
+function star(id){const n=S.notes.find(x=>x.id==id);n.star=!n.star;save();show()}
+function delNote(id){if(confirm('Delete this note?')){S.notes=S.notes.filter(x=>x.id!=id);save();show()}}
+function theme(){S.theme=S.theme=='dark'?'light':'dark';save();document.documentElement.dataset.theme=S.theme}
+function dl(n,t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t]));a.download=n;a.click()}
+function remind(){const t=($('rt').value||'06:00').replace(':','');dl('bible-reminder.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Journey2027//EN','BEGIN:VEVENT','UID:journey2027','DTSTAMP:20261231T000000Z','DTSTART:20270101T'+t+'00','DURATION:PT20M','RRULE:FREQ=DAILY;COUNT=365','SUMMARY:Time for your Bible reading','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Keep your journey going','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n'))}
+async function restore(f){try{const d=JSON.parse(await f.text());if(!d.done||!Array.isArray(d.notes))throw 0;d.notes.forEach(n=>n.id=+n.id);S=Object.assign(S,d);save();alert('Backup restored');show()}catch(e){alert('That file is not a Journey backup.')}}
+function show(t){if(t)tab=t;$('m').innerHTML=views[tab]();$('nav').innerHTML=['Home','Plan','Bible','Notes','Profile'].map(x=>`<button class="${x==tab?'on':''}" onclick="show('${x}');scrollTo(0,0)">${x}</button>`).join('')}
+(async()=>{document.documentElement.dataset.theme=S.theme;
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+try{const c=await caches.open('kjv');let r=await c.match(URL_B);if(!r){$('m').textContent='Downloading the Bible. This happens only once…';r=await fetch(URL_B);if(!r.ok)throw 0;await c.put(URL_B,r.clone())}
+B=JSON.parse((await r.text()).replace(/^\uFEFF/,''));B.forEach(b=>b.chapters=b.chapters.map(c=>c.map(v=>v.replace(/\{[^}]*:[^}]*\}/g,'').replace(/[{}]/g,''))));build();show()}
+catch(e){$('m').textContent='Turn on your data and reopen the app once to download the Bible.'}})();
+</script></body></html>

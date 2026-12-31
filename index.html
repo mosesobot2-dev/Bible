@@ -1,0 +1,39 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#2e7d32"><title>Bible Study 2027</title>
+<style>
+body{margin:0;font-family:Georgia,serif;background:linear-gradient(#e8f5e9,#c8e6c9);color:#1b3a1e;min-height:100vh}
+header{background:#2e7d32;color:#fff;padding:16px;text-align:center;font-size:20px}
+.wrap{max-width:640px;margin:auto;padding:12px}
+.bar{height:12px;background:#fff;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:#66bb6a;transition:width .6s}
+.day{background:#fff;border-radius:14px;padding:12px;margin:8px 0;display:flex;align-items:center;gap:10px;box-shadow:0 2px 6px #0002;animation:pop .4s both}
+.day.done{background:#dcedc8}.day input{width:24px;height:24px}.day span{flex:1;cursor:pointer}
+@keyframes pop{from{transform:translateY(12px);opacity:0}}
+.leaf{position:fixed;top:-30px;font-size:22px;animation:fall linear infinite;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+#reader{background:#fff;border-radius:14px;padding:14px;line-height:1.6;margin-top:10px}
+button{background:#2e7d32;color:#fff;border:0;border-radius:10px;padding:8px 12px;margin:2px}
+</style></head><body>
+<header>🌿 Bible Study · January 2027</header>
+<div class="wrap"><div id="stat"></div><div class="bar"><i id="p"></i></div>
+<div id="status"></div><div id="list"></div>
+<div id="reader" hidden><button onclick="fs(2)">A+</button><button onclick="fs(-2)">A-</button><div id="txt"></div></div></div>
+<script>
+for(let i=0;i<12;i++){let l=document.createElement('div');l.className='leaf';l.textContent='🍃';l.style.left=Math.random()*100+'vw';l.style.animationDuration=8+Math.random()*8+'s';l.style.animationDelay=Math.random()*8+'s';document.body.appendChild(l)}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+const URL='https://raw.githubusercontent.com/thiagobodruk/bible/master/json/en_kjv.json';
+let bible,done=JSON.parse(localStorage.done||'{}'),size=18;
+async function load(){
+ const c=await caches.open('bible');let r=await c.match(URL);
+ if(!r){document.getElementById('status').textContent='Downloading Bible for offline use...';try{await c.add(URL);r=await c.match(URL)}catch(e){document.getElementById('status').textContent='Connect to internet once to download the Bible.';return}}
+ bible=JSON.parse((await r.text()).replace(/^\uFEFF/,''));document.getElementById('status').textContent='Bible ready offline ✓';draw()}
+const order=['John','Mark','Matthew','Luke'];
+function plan(){let ch=[];(bible||[]).filter(b=>order.includes(b.name)).sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name)).forEach(b=>b.chapters.forEach((_,i)=>ch.push([b.name,i])));let d=[];for(let i=0;i<31;i++)d.push(ch.slice(i*3,i*3+3));return d}
+function draw(){const l=document.getElementById('list');l.innerHTML='';const p=plan();
+ p.forEach((d,i)=>{const e=document.createElement('div');e.className='day'+(done[i]?' done':'');
+ e.innerHTML=`<input type=checkbox ${done[i]?'checked':''}><span>Jan ${i+1}: ${d.map(x=>x[0]+' '+(x[1]+1)).join(', ')||'Free reading'}</span>`;
+ e.querySelector('input').onchange=ev=>{done[i]=ev.target.checked;localStorage.done=JSON.stringify(done);draw()};
+ e.querySelector('span').onclick=()=>read(d);l.appendChild(e)});
+ const n=Object.values(done).filter(Boolean).length;document.getElementById('p').style.width=n/31*100+'%';document.getElementById('stat').textContent=n+' of 31 days complete 🌱'}
+function read(d){const r=document.getElementById('reader');r.hidden=false;let h='';d.forEach(([b,c])=>{const bk=bible.find(x=>x.name===b);h+=`<h3>${b} ${c+1}</h3>`+bk.chapters[c].map((v,i)=>`<p><b>${i+1}</b> ${v}</p>`).join('')});document.getElementById('txt').innerHTML=h;document.getElementById('txt').style.fontSize=size+'px';r.scrollIntoView({behavior:'smooth'})}
+function fs(n){size+=n;document.getElementById('txt').style.fontSize=size+'px'}
+load();
+</script></body></html>
